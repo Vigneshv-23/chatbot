@@ -1,0 +1,17 @@
+fastapi==0.115.0
+uvicorn[standard]==0.30.6
+python-multipart==0.0.9
+pydantic==2.9.2
+python-dotenv==1.0.1
+python-jose==3.3.0
+itsdangerous==2.2.0
+email-validator==2.2.0
+scikit-learn==1.5.2
+numpy==2.1.2
+scipy==1.13.1
+PyPDF2==3.0.1
+sumy==0.11.0
+yake==0.4.8
+Jinja2==3.1.4
+starlette==0.38.5
+

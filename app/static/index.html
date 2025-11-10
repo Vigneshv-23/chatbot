@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Employee Support Chatbot</title>
+	<style>
+		:root {
+			--bg: #0b1220;
+			--panel: #0f172a;
+			--muted: #1f2937;
+			--text: #e5e7eb;
+			--subtle: #94a3b8;
+			--primary: #2563eb;
+			--primary-2: #1d4ed8;
+			--accent: #10b981;
+			--danger: #ef4444;
+		}
+		* { box-sizing: border-box; }
+		body { font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial; margin: 0; background: var(--bg); color: var(--text); }
+		header { background: var(--panel); padding: 16px 24px; border-bottom: 1px solid var(--muted); position: sticky; top: 0; z-index: 20; }
+		h1 { font-size: 18px; margin: 0; }
+		.container { display: grid; grid-template-columns: 340px 1fr; gap: 16px; padding: 16px; }
+		@media (max-width: 980px){ .container{ grid-template-columns: 1fr; } }
+		.card { background: var(--panel); border: 1px solid var(--muted); border-radius: 12px; padding: 16px; }
+		.section-title { margin: 0 0 8px 0; font-size: 14px; color: var(--subtle); letter-spacing: .3px; }
+		.input, .textarea, .button, .file { width: 100%; padding: 12px 12px; border-radius: 10px; border: 1px solid #334155; background: #0a1222; color: var(--text); }
+		.textarea { min-height: 44px; }
+		.button { background: var(--primary); border-color: var(--primary); cursor: pointer; font-weight: 600; }
+		.button:hover { background: var(--primary-2); }
+		.button.secondary { background: transparent; border-color: #334155; }
+		.row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+		.badge { display: inline-block; padding: 2px 8px; border: 1px solid #2b3547; border-radius: 999px; color: var(--subtle); font-size: 12px; }
+		.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+		.tab { text-align: center; padding: 10px; border: 1px solid #2b3547; border-radius: 10px; cursor: pointer; color: var(--subtle); }
+		.tab.active { background: #131b2f; color: var(--text); border-color: #385078; }
+		.small { font-size: 12px; color: var(--subtle); margin: 6px 0 0; }
+		.hr { height: 1px; background: var(--muted); margin: 12px 0; border: 0; }
+		.flex { display: flex; gap: 8px; }
+		/* Chat */
+		.chat-wrap { display: grid; grid-template-rows: 1fr auto; gap: 8px; height: 520px; }
+		.chat-log { border: 1px solid #334155; background: #0a1222; border-radius: 10px; padding: 12px; overflow: auto; }
+		.message { display: flex; gap: 10px; margin-bottom: 10px; align-items: flex-start; }
+		.avatar { width: 28px; height: 28px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 12px; font-weight: 700; }
+		.avatar.user { background: #0ea5e9; }
+		.avatar.bot { background: #22c55e; }
+		.bubble { background: #0f1a33; border: 1px solid #2b3547; border-radius: 12px; padding: 10px 12px; max-width: 95%; }
+		.meta { font-size: 11px; color: var(--subtle); margin-top: 4px; }
+		.input-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+		/* Docs */
+		.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+		pre { background: #0a1222; border: 1px solid #334155; border-radius: 10px; padding: 12px; overflow: auto; }
+		.kbd { border: 1px solid #334155; border-bottom-width: 2px; padding: 2px 6px; border-radius: 6px; font-size: 12px; color: var(--subtle); }
+	</style>
+</head>
+<body>
+	<header>
+		<h1>Employee Support Chatbot</h1>
+	</header>
+	<div class="container">
+		<section class="card">
+			<div class="flex" style="justify-content: space-between; align-items: center;">
+				<p class="section-title">Authentication</p>
+				<span class="badge" id="loginBadge">Logged out</span>
+			</div>
+			<input class="input" id="email" type="email" placeholder="your.email@domain.com" />
+			<div class="row">
+				<button class="button secondary" onclick="requestCode()">Request Code</button>
+				<input class="input" id="code" placeholder="123456" />
+			</div>
+			<button class="button" onclick="verifyCode()">Verify & Login</button>
+			<p class="small" id="authStatus"></p>
+			<div class="hr"></div>
+			<p class="section-title">Workspace</p>
+			<div class="tabs">
+				<div class="tab active" id="tab-chat" onclick="switchTab('chat')">Chat</div>
+				<div class="tab" id="tab-docs" onclick="switchTab('docs')">Documents</div>
+			</div>
+			<div id="panel-chat">
+				<div class="chat-wrap">
+					<div id="chatLog" class="chat-log"></div>
+					<div>
+						<div class="input-row">
+							<textarea class="textarea" id="query" rows="2" placeholder="Ask about HR policies, IT support, or events..."></textarea>
+							<button class="button" onclick="ask()">Send</button>
+						</div>
+						<p class="small">Tip: Try <span class="kbd">annual leave policy</span>, <span class="kbd">reset my password</span>, <span class="kbd">VPN access</span></p>
+					</div>
+				</div>
+			</div>
+			<div id="panel-docs" style="display:none;">
+				<p class="small">Upload a PDF or paste text to summarize or extract keywords.</p>
+				<input class="file" id="docfile" type="file" accept="application/pdf"/>
+				<div class="grid-2">
+					<button class="button secondary" onclick="upload()">Extract Text</button>
+					<button class="button secondary" onclick="clearDoc()">Clear</button>
+				</div>
+				<textarea class="textarea" id="doctext" rows="10" placeholder="Or paste text here..."></textarea>
+				<div class="grid-2">
+					<button class="button" onclick="summarize()">Summarize</button>
+					<button class="button" onclick="keywords()">Keywords</button>
+				</div>
+				<pre id="docout"></pre>
+			</div>
+		</section>
+		<section class="card">
+			<p class="section-title">Notes</p>
+			<ul>
+				<li>2FA codes are emailed or printed to server console if SMTP is not set.</li>
+				<li>Profanity is masked in both input and output.</li>
+				<li>For best performance, keep uploads under 10 pages.</li>
+			</ul>
+			<div class="hr"></div>
+			<p class="section-title">Status</p>
+			<p class="small">Response target ≤ 5s per query. Concurrency: 5+ users.</p>
+		</section>
+	</div>
+	<script>
+		let token = null;
+		const chatLog = document.getElementById('chatLog');
+		const loginBadge = document.getElementById('loginBadge');
+		function setAuthStatus(text) { document.getElementById('authStatus').innerText = text; }
+		function setLoggedIn(isIn) {
+			loginBadge.textContent = isIn ? 'Logged in' : 'Logged out';
+			loginBadge.style.borderColor = isIn ? '#2257c9' : '#2b3547';
+			loginBadge.style.color = isIn ? '#c7d2fe' : '#94a3b8';
+		}
+		function addMessage(role, text, meta) {
+			const wrap = document.createElement('div');
+			wrap.className = 'message';
+			const avatar = document.createElement('div');
+			avatar.className = 'avatar ' + (role === 'user' ? 'user' : 'bot');
+			avatar.textContent = role === 'user' ? 'U' : 'B';
+			const bubble = document.createElement('div');
+			bubble.className = 'bubble';
+			bubble.textContent = text;
+			wrap.appendChild(avatar);
+			const right = document.createElement('div');
+			right.appendChild(bubble);
+			if (meta) {
+				const m = document.createElement('div');
+				m.className = 'meta';
+				m.textContent = meta;
+				right.appendChild(m);
+			}
+			wrap.appendChild(right);
+			chatLog.appendChild(wrap);
+			chatLog.scrollTop = chatLog.scrollHeight;
+		}
+		async function requestCode() {
+			const email = document.getElementById('email').value;
+			const res = await fetch('/auth/request-code', {
+				method: 'POST', headers: {'Content-Type': 'application/json'},
+				body: JSON.stringify({ email })
+			});
+			if (res.ok) setAuthStatus('Code sent. Check email or server console.');
+			else setAuthStatus('Failed to send code.');
+		}
+		async function verifyCode() {
+			const email = document.getElementById('email').value;
+			const code = document.getElementById('code').value;
+			const res = await fetch('/auth/verify-code', {
+				method: 'POST', headers: {'Content-Type': 'application/json'},
+				body: JSON.stringify({ email, code })
+			});
+			if (!res.ok) { setAuthStatus('Invalid code.'); setLoggedIn(false); return; }
+			const data = await res.json();
+			token = data.token;
+			setAuthStatus('Logged in.');
+			setLoggedIn(true);
+		}
+		async function ask() {
+			if (!token) { setAuthStatus('Login first.'); return; }
+			const query = document.getElementById('query').value.trim();
+			if (!query) return;
+			addMessage('user', query);
+			document.getElementById('query').value = '';
+			const res = await fetch('/chat/query', {
+				method: 'POST', headers: {'Content-Type': 'application/json'},
+				body: JSON.stringify({ query, token })
+			});
+			const data = await res.json();
+			const meta = `Confidence: ${Number(data.confidence || 0).toFixed(3)}${data.source_id ? ' • Source: ' + data.source_id : ''}`;
+			addMessage('bot', data.answer || '(no answer)', meta);
+		}
+		async function upload() {
+			if (!token) { setAuthStatus('Login first.'); return; }
+			const f = document.getElementById('docfile').files[0];
+			if (!f) { document.getElementById('docout').innerText = 'Select a PDF file first.'; return; }
+			const form = new FormData();
+			form.append('token', token);
+			form.append('file', f);
+			const res = await fetch('/docs/upload', { method: 'POST', body: form });
+			const data = await res.json();
+			document.getElementById('doctext').value = data.text || '';
+			document.getElementById('docout').innerText = 'Text extracted.';
+		}
+		async function summarize() {
+			if (!token) { setAuthStatus('Login first.'); return; }
+			const text = document.getElementById('doctext').value;
+			const res = await fetch('/docs/summarize', {
+				method: 'POST', headers: {'Content-Type': 'application/json'},
+				body: JSON.stringify({ text, token })
+			});
+			const data = await res.json();
+			document.getElementById('docout').innerText = data.summary || '';
+		}
+		async function keywords() {
+			if (!token) { setAuthStatus('Login first.'); return; }
+			const text = document.getElementById('doctext').value;
+			const res = await fetch('/docs/keywords', {
+				method: 'POST', headers: {'Content-Type': 'application/json'},
+				body: JSON.stringify({ text, token })
+			});
+			const data = await res.json();
+			document.getElementById('docout').innerText = (data.keywords || []).join(', ');
+		}
+		function clearDoc(){
+			document.getElementById('docfile').value = '';
+			document.getElementById('doctext').value = '';
+			document.getElementById('docout').innerText = '';
+		}
+		function switchTab(tab) {
+			document.getElementById('tab-chat').classList.toggle('active', tab==='chat');
+			document.getElementById('tab-docs').classList.toggle('active', tab==='docs');
+			document.getElementById('panel-chat').style.display = tab==='chat' ? '' : 'none';
+			document.getElementById('panel-docs').style.display = tab==='docs' ? '' : 'none';
+		}
+	</script>
+</body>
+</html>
+
